@@ -1,10 +1,25 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Athina’s • Point of sale</title><link rel="icon" href="athinas.svg"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="theme.css">
-</head><body>
+<title>Athina’s • Point of sale</title><link rel="icon" href="athinas.svg"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="theme.css?v=3">
+</head><body class="locked">
+<section id="gate">
+ <div class="welcome">
+ <div class="seal"><img src="athinas.svg" alt="Athina’s"></div>
+ <div class="eyebrow">ATHINA’S &nbsp; / &nbsp; POINT OF SALE</div>
+ <h1 id="gtitle">Staff sign in</h1>
+ <p id="intro">Sign in to open the register.</p>
+ <form id="access" class="stack">
+ <label>Email address<input name="email" type="email" autocomplete="username" placeholder="you@example.com" required></label>
+ <label id="passwordLabel"><span>Password</span><input name="secret" type="password" autocomplete="current-password" minlength="6" placeholder="Enter your password" required></label>
+ <div id="feedback" role="alert"></div>
+ <button class="primary pay" id="enter">Open register →</button>
+ <button type="button" id="switchAuth" class="plain">First time? Activate login</button>
+ </form>
+ </div>
+</section>
 <header><img class="brand" src="athinas.svg" alt="Athina’s"><nav></nav><div class="foot">ATHINA’S<br>POS &nbsp; / &nbsp; 2.0</div></header>
 <div id="top"><div><b id="connection">Starting register</b><small id="clock"></small></div><button id="sync" data-a="sync" hidden>Refresh register</button><button id="account" data-a="account">Staff sign in</button></div>
 <main></main><dialog></dialog><div class="toast" role="status"></div>
-<script src="menu.js"></script><script src="cloud.js"></script><script src="register.js"></script>
+<script src="menu.js?v=3"></script><script src="cloud.js?v=3"></script><script src="register.js?v=3"></script>
 </body></html>

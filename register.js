@@ -25,6 +25,7 @@ function bill(){
  return {lines,gross,used,discount,net,earned,max,stamps,spent:stamps?used*r.target:used}
 }
 function render(){
+ if(!session)return
  document.body.dataset.tab=tab
  $('nav').innerHTML=['Register','Loyalty','Sales','Menu','Settings'].map((t,i)=>button(icon(i)+t,'nav',i,tab===i?'on':'')).join('')
  if(tab===0){
@@ -86,7 +87,7 @@ function checkout(){
  };method.onchange()
 }
 function receipt(s){
- popup('Sale #'+String(s.id).padStart(4,'0'),'<div class="receipt print"><div class="logo">Athina’s</div>'+(session||location.protocol==='file:'?'':'<b>Practice order</b>')+'<center>Order #'+s.id+' · '+s.service+'<small>'+stamp(s.at)+'</small></center><div class="rule">'+s.lines.map(p=>'<div class="row">'+p.qty+' × '+safe(p.name)+'<b>'+peso(p.price*p.qty)+'</b></div>').join('')+'</div>'+(s.discount?'<div class="row">Reward<b>−'+peso(s.discount)+'</b></div>':'')+'<div class="row rule"><b>Total</b><b>'+peso(s.net)+'</b></div><div class="row">'+s.method+'<span>'+peso(s.paid)+'</span></div>'+(s.method==='Cash'?'<div class="row">Change<b>'+peso(s.paid-s.net)+'</b></div>':'')+(s.member?'<div class="rule">'+safe(s.name)+' · '+s.member+'<br>'+s.mode+' &nbsp; +'+s.earned+' / −'+s.spent+' · Balance '+s.balance+'</div>':'')+'<center>Thank you for visiting!<small>Order summary · Not a tax invoice</small></center></div><div class="actions">'+button('Print','print')+button('Done','close','','primary')+'</div>')
+ popup('Sale #'+String(s.id).padStart(4,'0'),'<div class="receipt print"><div class="logo">Athina’s</div>'+(session||location.protocol==='file:'?'':'<b>Practice order</b>')+'<center>Order #'+s.id+' · '+s.service+'<small>'+stamp(s.at)+'</small></center><div class="rule">'+s.lines.map(p=>'<div class="row">'+p.qty+' × '+safe(p.name)+'<b>'+peso(p.price*p.qty)+'</b></div>').join('')+'</div>'+(s.discount?'<div class="row">Reward<b>−'+peso(s.discount)+'</b></div>':'')+'<div class="row rule"><b>Total</b><b>'+peso(s.net)+'</b></div><div class="row">'+s.method+'<span>'+peso(s.paid)+'</span></div>'+(s.method==='Cash'?'<div class="row">Change<b>'+peso(s.paid-s.net)+'</b></div>':'')+(s.member?'<div class="rule">'+safe(s.name)+' · '+s.member+'<br>'+s.mode+' &nbsp; +'+s.earned+' / −'+s.spent+' · Balance '+s.balance+'</div>':'')+'<center>Thank you for visiting!<small>Order summary · Not a tax invoice</small></center></div><div class="actions">'+button('Print G80','print')+button('Done','close','','primary')+'</div>')
 }
 const heading=(name,sub,extra='')=>'<div class="row wrap heads"><div><h1>'+name+'</h1><p>'+sub+'</p></div>'+extra+'</div>'
 const table=(titles,rows)=>rows.length?'<div class="scroll"><table><thead><tr>'+titles.split('|').map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>':'<div class="empty">No records yet.</div>'
@@ -101,10 +102,10 @@ function barcode(id){
 }
 function showCard(id){
  const m=data.members.find(v=>v.id===id)
- popup('Member card','<div class="card print"><div class="row"><div class="logo">Athina’s</div><small>CAFÉ CLUB</small></div><h3>'+safe(m.name)+'</h3><div class="code">'+barcode(id)+id+'</div></div><div class="row"><b>'+m.points+' points</b><b>'+m.stamps+' stamps</b></div><div class="actions">'+button('Print card','print')+button('Use for order','use',id,'primary')+'</div><h3>Recent activity</h3>'+table('Sale|Earned|Used',data.sales.filter(s=>s.member===id).slice(-8).reverse().map(s=>[button('#'+s.id,'receipt',s.id,'sm'),'+'+s.earned+' '+s.mode.toLowerCase(),s.spent])))
+ popup('Member card','<div class="card print"><div class="row"><div class="logo">Athina’s</div><small>CAFÉ CLUB</small></div><h3>'+safe(m.name)+'</h3><div class="code">'+barcode(id)+id+'</div></div><div class="row"><b>'+m.points+' points</b><b>'+m.stamps+' stamps</b></div><div class="actions">'+button('Print G80','print')+button('Save PNG','downloadCard',id)+button('Use for order','use',id,'primary')+'</div><h3>Recent activity</h3>'+table('Sale|Earned|Used',data.sales.filter(s=>s.member===id).slice(-8).reverse().map(s=>[button('#'+s.id,'receipt',s.id,'sm'),'+'+s.earned+' '+s.mode.toLowerCase(),s.spent])))
 }
 function members(){
- $('.page').innerHTML=heading('Café club',data.members.length+' members · '+data.rules.mode+' active',button('+ New member','enroll','','primary'))+'<input id="lookup" placeholder="Scan or search name / card" style="width:min(360px,100%)"><div class="box" id="list"></div>'
+ $('.page').innerHTML=heading('Café club',data.members.length+' members · '+data.rules.mode+' active',button('+ Create loyalty card','enroll','','primary'))+'<input id="lookup" placeholder="Scan or search name / card" style="width:min(360px,100%)"><div class="box" id="list"></div>'
  const lookup=$('#lookup')
  lookup.oninput=()=>$('#list').innerHTML=table('Customer|Card ID|Points|Stamps|',data.members.filter(m=>(m.name+' '+m.id).toLowerCase().includes(lookup.value.trim().toLowerCase())).map(m=>[safe(m.name),m.id,m.points,m.stamps,button('View card','card',m.id,'sm')+' '+button('Use','use',m.id,'sm')]))
  lookup.oninput()
@@ -130,7 +131,7 @@ function menu(){
 }
 function settings(){
  const r=data.rules
- $('.page').innerHTML=heading('Register settings','Athina’s · Café club')+'<div class="box stack"><div class="row wrap"><h2>Loyalty rules</h2>'+button('Edit rules','rules')+'</div><p>'+safe(r.mode)+' is active. Switching programs keeps both balances.</p><div class="line"><h3>Points</h3>Earn '+r.earn+' point(s) per full '+peso(r.spend)+' paid per sale. Each point is worth '+peso(r.value)+'.</div><div><h3>Stamps</h3>One stamp per paid eligible item. Exchange '+r.target+' stamps for the cheapest eligible item on the next order. One free item per sale.</div></div><div class="box stack"><h2>Register data</h2><p>'+(session?'Sales, members and settings sync to Firebase in Singapore.':location.protocol==='file:'?'This offline copy stores records in this browser only.':'Practice mode is temporary. Sign in before recording real sales.')+' Protect exports because they contain customer names.</p>'+button('Export register JSON','backup')+'</div>'
+ $('.page').innerHTML=heading('Register settings','Athina’s · Café club')+'<div class="box stack"><div class="row wrap"><h2>Loyalty rules</h2>'+button('Edit rules','rules')+'</div><p>'+safe(r.mode)+' is active. Switching programs keeps both balances.</p><div class="line"><h3>Points</h3>Earn '+r.earn+' point(s) per full '+peso(r.spend)+' paid per sale. Each point is worth '+peso(r.value)+'.</div><div><h3>Stamps</h3>One stamp per paid eligible item. Exchange '+r.target+' stamps for the cheapest eligible item on the next order. One free item per sale.</div></div><div class="box stack"><h2>VOZY G80</h2><p>Choose 80 mm roll paper, 100% scale and no margins. Turn off headers and footers. Select your printer in the print dialog.</p>'+button('Test print','testPrint')+'</div><div class="box stack"><h2>Register data</h2><p>'+(session?'Sales, members and settings sync to Firebase in Singapore.':location.protocol==='file:'?'This offline copy stores records in this browser only.':'Practice mode is temporary. Sign in before recording real sales.')+' Protect exports because they contain customer names.</p>'+button('Export register JSON','backup')+'</div>'
 }
 function rules(){
  const r=data.rules,num='type="number" min="1" max="10000" required',money='type="number" min=".01" max="100000" step=".01" required'
@@ -146,6 +147,7 @@ function backup(){
 document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-a]');if(!b||busy)return
  const {a,id}=b.dataset
+ if(!session)return
  try{
  if(a==='nav'){tab=+id;render();window.scrollTo(0,0);return}
  if(a==='cat'){category=id;products();return}
@@ -160,10 +162,10 @@ document.addEventListener('click',async e=>{
  if(a==='edit')return edit(id)
  if(a==='rules')return rules()
  if(a==='backup')return backup()
- if(a==='login')return login()
- if(a==='signup')return login(true)
+ if(a==='testPrint')return testPrint()
+ if(a==='downloadCard')return await downloadCard(id)
  if(a==='account'){
-  if(session){if(!confirm('Sign out and clear the current order?'))return;stopSync?.();await cloud.a.signOut(cloud.auth);location.reload()}
+  if(session){if(!confirm('Sign out and clear the current order?'))return;stopSync?.();session=null;document.body.classList.add('locked');main.innerHTML='';data=null;try{await cloud.a.signOut(cloud.auth)}finally{location.reload()}}
   else login()
   return
  }
@@ -182,7 +184,7 @@ document.addEventListener('click',async e=>{
 })
 let buffer='',last=0
 document.addEventListener('keydown',e=>{
- if(!data||tab!==0||modal.open||e.target.tagName==='INPUT'||e.ctrlKey||e.altKey)return
+ if(!session||!data||tab!==0||modal.open||e.target.tagName==='INPUT'||e.ctrlKey||e.altKey)return
  if(Date.now()-last>180)buffer=''
  last=Date.now()
  if(e.key.length===1)buffer=(buffer+e.key.toUpperCase()).slice(-24)
@@ -194,3 +196,25 @@ document.addEventListener('keydown',e=>{
 })
 
 boot()
+
+function testPrint(){
+ popup('VOZY G80 test','<p>Select 80 mm paper, 100% scale and no margins. Disable headers and footers.</p><div class="print receipt"><div class="logo">Athina’s</div><center>VOZY G80 · PRINT TEST</center><div class="rule"><div class="row">Left edge<b>Right edge</b></div><div class="row">Milk Tea · L / Pearl<b>₱48.00</b></div></div><div class="code">'+barcode('A12345678')+'A12345678</div><center>Test only · No sale recorded</center></div><div class="actions">'+button('Print G80','print','','primary')+'</div>')
+}
+async function downloadCard(id){
+ const m=data.members.find(v=>v.id===id)
+ const canvas=document.createElement('canvas');canvas.width=1350;canvas.height=850
+ const ctx=canvas.getContext('2d'),logo=new Image()
+ logo.src='athinas.svg';await logo.decode()
+ ctx.fillStyle='#043820';ctx.fillRect(0,0,1350,850)
+ ctx.lineWidth=4;ctx.strokeStyle='#f4cd50';ctx.strokeRect(30,30,1290,790)
+ ctx.drawImage(logo,85,74,220,220)
+ ctx.fillStyle='#ffdb64';ctx.font='bold 44px Arial';ctx.fillText('ATHINA’S   /   CAFÉ CLUB',355,149)
+ ctx.fillStyle='#fff9ed';ctx.font='bold 70px Arial';ctx.fillText(m.name,355,242,885)
+ ctx.fillRect(90,345,1170,396)
+ const svg=new Image()
+ svg.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(barcode(id).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="230" '))
+ await svg.decode();ctx.drawImage(svg,125,386,1100,230)
+ ctx.textAlign='center';ctx.fillStyle='#002818';ctx.font='bold 48px monospace';ctx.fillText(id,675,696,1050)
+ const a=document.createElement('a');a.download='Athinas-'+id+'.png';a.href=canvas.toDataURL('image/png');a.click()
+}
+

@@ -15,20 +15,38 @@ async function startCloud(){
  await auth.authStateReady()
  return cloud={a,auth,f,store}
 }
-function login(create=false){
- popup(create?'Activate staff login':'Staff sign in','<div class="authLogo"><img src="athinas.svg" alt="Athina’s"></div><p>Use your approved email to access the live register.</p>'+input('Email','email','','type="email" autocomplete="username" required')+input(create?'New password for this register':'Password','secret','','type="password" autocomplete="'+(create?'new-password':'current-password')+'" minlength="6" required')+button(create?'Back to sign in':'First time? Activate login',create?'login':'signup','','plain'),create?'Send verification email':'Open register',async d=>{
- const {a,auth}=await firebase()
+
+function login(create=false,message=''){
+ const form=$('#access')
+ $('#gtitle').textContent=create?'Activate staff login':'Staff sign in'
+ $('#intro').textContent=create?'Use the approved email and a new password for this register.':'Sign in to open the register.'
+ $('#passwordLabel span').textContent=create?'New password':'Password'
+ form.elements.secret.value=''
+ form.elements.secret.autocomplete=create?'new-password':'current-password'
+ $('#feedback').textContent=message
+ $('#switchAuth').textContent=create?'Back to sign in':'First time? Activate login'
+ $('#switchAuth').onclick=()=>login(!create)
+ const submit=$('#enter'),label=create?'Send verification email':'Open register →'
+ submit.textContent=label
+ form.onsubmit=async e=>{
+ e.preventDefault()
+ if(busy)return
+ busy=true;submit.disabled=true;$('#switchAuth').disabled=true;submit.textContent='Please wait…'
+ $('#feedback').textContent=''
  try{
- const credential=create?await a.createUserWithEmailAndPassword(auth,d.email.trim(),d.secret):await a.signInWithEmailAndPassword(auth,d.email.trim(),d.secret)
+ const {a,auth}=await firebase()
+ const credential=await (create?a.createUserWithEmailAndPassword:a.signInWithEmailAndPassword)(auth,form.elements.email.value.trim(),form.elements.secret.value)
  if(!credential.user.emailVerified){
-  await a.sendEmailVerification(credential.user);await a.signOut(auth);login();modal.querySelector('[role=alert]').textContent='Check your inbox. Verify the email before signing in.';return
+ await a.sendEmailVerification(credential.user);await a.signOut(auth)
+ login(false,'Check your inbox and verify your email, then sign in.');return
  }
  await connect(credential.user)
+ form.reset()
  }catch(err){
- await a.signOut(auth)
- throw Error(err.code==='permission-denied'?'This login is not approved for Athina’s.':err.code==='auth/email-already-in-use'?'Login already exists. Sign in instead.':'Unable to sign in. Check your credentials and internet connection.')
+ if(cloud)await cloud.a.signOut(cloud.auth).catch(()=>{})
+ $('#feedback').textContent=err.code==='permission-denied'?'This email does not have register access.':err.code==='auth/email-already-in-use'?'Login already exists. Sign in instead.':err.code==='auth/too-many-requests'?'Too many attempts. Try again later.':'Unable to sign in. Check your email, password and connection.'
+ }finally{busy=false;submit.disabled=false;$('#switchAuth').disabled=false;if(submit.textContent==='Please wait…')submit.textContent=label}
  }
- })
 }
 async function connect(user){
  const {f,store}=cloud,ref=f.doc(store,'register','main')
@@ -38,7 +56,7 @@ async function connect(user){
  fresh.members=people.docs.map(d=>d.data())
  fresh.sales=tickets.docs.map(d=>d.data()).sort((a,b)=>a.id-b.id)
  check(fresh.sales.length===(fresh.saleCount||0),'Register changed. Sign in again.')
- data=fresh;session=user;stale=false;reset();tab=0;modal.close();render()
+ data=fresh;session=user;stale=false;reset();tab=0;modal.close();render();document.body.classList.remove('locked')
  stopSync?.()
  stopSync=f.onSnapshot(ref,s=>{
  if(!s.metadata.hasPendingWrites&&(s.data()?.revision||0)>data.revision&&!busy){stale=true;statusUI()}
@@ -60,19 +78,8 @@ async function save(change){
  check(!stale,'Refresh the register first.');check(!busy,'Saving. Please wait.');busy=true
  try{
  const next=structuredClone(data);change(next);next.revision=data.revision+1
- if(session)await commitCloud(next)
- else if(location.protocol==='file:')localStorage.setItem('athinas-pos-v2',JSON.stringify(next))
+ check(session,'Sign in first.');await commitCloud(next)
  data=next
  }finally{busy=false}
 }
-async function boot(){
- data=seed()
- if(location.protocol==='file:'){
-  const old=localStorage.getItem('athinas-pos-v2');if(old)data=JSON.parse(old)
-  $('#account').hidden=true;$('#connection').textContent='Local register';render();return
- }
- statusUI();render()
- try{const c=await firebase();if(c.auth.currentUser?.emailVerified)await connect(c.auth.currentUser)}
- catch{notice('Live register unavailable. Practice orders stay separate.')}
-}
-
+function boot(){login()}

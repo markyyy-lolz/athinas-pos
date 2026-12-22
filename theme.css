@@ -12,3 +12,24 @@ dialog{padding:26px;border-radius:23px}dialog::backdrop{background:#061e15ac;bac
 @media(max-width:760px){.desk{display:block}.brand{width:48px}header{gap:8px;padding:8px}nav button{flex-direction:column;gap:3px;font-size:11px;padding:9px 3px;border-radius:10px}#clock{display:none}#account,#sync{font-size:12px;padding:9px}#top{gap:6px}#connection{font-size:11px}.left,.page{padding:17px 13px}.chips{padding:14px 0}.chips button{font-size:12px}.search{width:100%}aside{position:static;height:auto;min-height:420px}.order{overflow:visible}.box{padding:14px}.stats{grid-template-columns:1fr;gap:3px}.fields{grid-template-columns:1fr}.toppings{grid-template-columns:1fr}.row{gap:7px}.product .row{margin-inline:2px}#jump{position:fixed;bottom:12px;left:4%;width:92%;z-index:3;box-shadow:0 5px 28px #061e1530}body:has(#jump){padding-bottom:75px}dialog{padding:17px}.actions{flex-wrap:wrap}}
 @media print{header,#top,main{display:none!important}body{margin:0}.card h3{color:black}}
 
+
+#gate,body.locked>:not(#gate){display:none!important}
+body.locked{display:block;margin:0;padding:0;background:#043a24}
+body.locked #gate{display:grid!important;place-items:center;min-height:100dvh;padding:24px 16px;background:radial-gradient(circle at 15% 10%,#28764a,transparent 50%),radial-gradient(circle at 95% 100%,#195536,transparent 50%),repeating-radial-gradient(circle at 95% 110%,transparent 0 52px,#f4d86c10 53px 54px)}
+.welcome{width:min(430px,100%);padding:32px clamp(22px,5vw,40px);text-align:center;background:#fffdf6;color:#073520;border-radius:28px;box-shadow:0 28px 70px #001b1399;border-top:5px solid #f5cb40}
+.seal img{width:110px;margin-bottom:16px}.welcome .eyebrow{font-size:11px;letter-spacing:2px;color:#48745a}
+.welcome h1{margin:9px 0;font-size:32px}.welcome p{margin:0 0 24px}.welcome label{text-align:left}.welcome input{background:white;min-height:46px}
+#feedback:empty{display:none}#feedback{color:#8f4117;font-size:14px}.welcome .pay{margin:0}.actions{flex-wrap:wrap}
+@page{margin:0}
+@media print{
+ html,body{display:block!important;margin:0!important;padding:0!important;height:auto!important;overflow:visible!important;background:white!important}
+ dialog[open],dialog form{display:block!important;position:static!important;width:100%!important;max-width:none!important;max-height:none!important;padding:0!important;margin:0!important;background:white!important;overflow:visible!important;box-shadow:none!important;border:none!important;border-radius:0!important}
+ dialog::backdrop{display:none!important}
+ dialog form>.print{box-sizing:border-box;width:70mm!important;max-width:100%;margin:0 auto!important;padding:3mm 0 6mm!important;border:0!important;border-radius:0;color:black!important;font:12px/1.35 Arial,sans-serif;overflow-wrap:anywhere}
+ .print *{color:#000!important;box-shadow:none!important}
+ .receipt{display:block}.receipt .row{display:flex;flex-wrap:nowrap;gap:2mm;break-inside:avoid;margin:1.5mm 0}.receipt .row b:last-child{flex-shrink:0}
+ .receipt .rule{border-top:1px dashed black;padding-top:2mm;margin-top:2mm}
+ .card.print{break-inside:avoid}.print .code{padding:2mm 0;letter-spacing:1px}.print .code svg{height:16mm;width:100%}
+ .print .logo{font:bold 20px Georgia,serif}
+}
+
