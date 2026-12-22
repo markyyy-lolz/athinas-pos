@@ -16,35 +16,66 @@ async function startCloud(){
  return cloud={a,auth,f,store}
 }
 
-function login(create=false,message=''){
+function authProblem(err,stage){
+ const code=err.code||''
+ if(['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-login-credentials'].includes(code))return 'Email or password did not match. Use your Athina’s POS password or select Forgot password.'
+ if(code==='auth/too-many-requests')return 'Too many attempts. Wait before trying again. Check your inbox and spam folder for earlier emails.'
+ if(code==='auth/email-already-in-use')return 'Login already exists. Return to sign in or use Forgot password.'
+ if(code==='auth/user-disabled')return 'This staff account is disabled. Contact the owner.'
+ if(code==='auth/weak-password')return 'Choose a stronger password with at least six characters.'
+ if(code==='permission-denied')return 'Register access denied. Check the approved email and verification status.'
+ if(stage==='verification')return 'Email verification required. Could not send a new link. Check your inbox or retry later.'
+ if(stage==='register')return 'Signed in, but the register could not load. Check the connection and retry. '+code
+ if(stage==='startup')return 'Firebase could not load. Check your internet connection and reload this page.'
+ if(code==='auth/network-request-failed')return 'Cannot reach Firebase. Check your internet connection and retry.'
+ return 'Could not complete '+stage+'. Please try again. '+code
+}
+function login(create=false,message='',recover=false){
  const form=$('#access')
- $('#gtitle').textContent=create?'Activate staff login':'Staff sign in'
- $('#intro').textContent=create?'Use the approved email and a new password for this register.':'Sign in to open the register.'
+ $('#passwordLabel').hidden=recover
+ $('#passwordLabel').style.display=recover?'none':''
+ form.elements.secret.disabled=recover
+ $('#forgot').style.display=create||recover?'none':''
+ $('#forgot').onclick=()=>login(false,'',true)
+ $('#gtitle').textContent=recover?'Reset password':create?'Activate staff login':'Staff sign in'
+ $('#intro').textContent=recover?'Enter your staff email to receive a password reset link.':create?'Use the approved email and a new password for this register.':'Use your Athina’s POS password to sign in.'
  $('#passwordLabel span').textContent=create?'New password':'Password'
  form.elements.secret.value=''
  form.elements.secret.autocomplete=create?'new-password':'current-password'
  $('#feedback').textContent=message
- $('#switchAuth').textContent=create?'Back to sign in':'First time? Activate login'
- $('#switchAuth').onclick=()=>login(!create)
- const submit=$('#enter'),label=create?'Send verification email':'Open register →'
+ $('#switchAuth').textContent=create||recover?'Back to sign in':'First time? Activate login'
+ $('#switchAuth').onclick=()=>login(!create&&!recover)
+ const submit=$('#enter'),label=recover?'Send reset link':create?'Send verification email':'Open register →'
  submit.textContent=label
  form.onsubmit=async e=>{
  e.preventDefault()
  if(busy)return
  busy=true;submit.disabled=true;$('#switchAuth').disabled=true;submit.textContent='Please wait…'
  $('#feedback').textContent=''
+ let stage='startup'
  try{
  const {a,auth}=await firebase()
- const credential=await (create?a.createUserWithEmailAndPassword:a.signInWithEmailAndPassword)(auth,form.elements.email.value.trim(),form.elements.secret.value)
+ const email=form.elements.email.value.trim().toLowerCase()
+ if(recover){
+ stage='password reset'
+ await a.sendPasswordResetEmail(auth,email)
+ login(false,'If this email is registered, check your inbox or spam folder for a reset link. Then sign in with your new password.')
+ return
+ }
+ stage=create?'activation':'sign-in'
+ const credential=await (create?a.createUserWithEmailAndPassword:a.signInWithEmailAndPassword)(auth,email,form.elements.secret.value)
  if(!credential.user.emailVerified){
+ stage="verification"
  await a.sendEmailVerification(credential.user);await a.signOut(auth)
  login(false,'Check your inbox and verify your email, then sign in.');return
  }
+ stage="register"
  await connect(credential.user)
  form.reset()
  }catch(err){
+ stopSync?.();session=null;data=null;main.innerHTML='';document.body.classList.add('locked')
  if(cloud)await cloud.a.signOut(cloud.auth).catch(()=>{})
- $('#feedback').textContent=err.code==='permission-denied'?'This email does not have register access.':err.code==='auth/email-already-in-use'?'Login already exists. Sign in instead.':err.code==='auth/too-many-requests'?'Too many attempts. Try again later.':'Unable to sign in. Check your email, password and connection.'
+ $('#feedback').textContent=authProblem(err,stage)
  }finally{busy=false;submit.disabled=false;$('#switchAuth').disabled=false;if(submit.textContent==='Please wait…')submit.textContent=label}
  }
 }
